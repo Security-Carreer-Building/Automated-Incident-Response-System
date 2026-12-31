@@ -1,17 +1,4 @@
-from pathlib import Path
-from typing import Literal
+from air_manager.config_parser import ConfigError, load_config
 
-import yaml
-from pydantic import BaseModel, Field
-
-
-class 
-
-
-config_path = Path(__file__).resolve().parent.parent / "config" / "config.yaml"
-
-with config_path.open("r", encoding="utf-8") as file:
-    config = yaml.safe_load(file)
-
-print(config)
+__all__ = ["ConfigError", "load_config"]
 
