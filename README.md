@@ -1,0 +1,2 @@
+
+**Python dependencies**: pydantic, pyyaml
