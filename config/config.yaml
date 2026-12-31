@@ -1,0 +1,57 @@
+manager:
+  poll_seconds: 1
+  state_file: /var/lib/air/state.json
+  log_file: /var/log/air/manager.log
+  action_timeout: 300
+
+scenarios:
+  - name: container-recovery
+    enabled: true
+    interval_seconds: 10
+    metrics:
+      - name: container_status
+        source: docker
+        target: my-app
+        key: Status
+    triggers:
+      - name: container-exited
+        expression: container_status == "exited"
+        cooldown_seconds: 30
+        action:
+          type: playbook
+          path: /etc/air/playbooks/restart_container.yml
+          extra_vars:
+            container: my-app
+
+  - name: error-burst
+    enabled: true
+    interval_seconds: 10
+    metrics:
+      - name: error_count
+        source: command
+        command: ["sh", "-c", "docker logs my-app 2>&1 | grep -c ERROR || true"]
+    triggers:
+      - name: errors-over-five
+        expression: error_count >= 5
+        cooldown_seconds: 60
+        action:
+          type: script
+          path: /etc/air/scripts/record_remediation.sh
+          args: [/var/log/air/remediation.log]
+
+  - name: direct-service-health
+    enabled: true
+    interval_seconds: 10
+    metrics:
+      - name: service_active
+        source: systemd
+        target: docker.service
+        key: active
+    triggers:
+      - name: docker-active
+        expression: service_active == "active"
+        cooldown_seconds: 60
+        action:
+          type: script
+          path: /etc/air/scripts/audit_direct_service.sh
+          args: [/var/log/air/direct-service.log]

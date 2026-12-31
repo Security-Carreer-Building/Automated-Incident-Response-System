@@ -1,0 +1,148 @@
+# AIR manual
+
+## Architecture
+
+AIR has five main parts:
+
+1. `air_manager.config_parser` validates YAML and resolves relative paths.
+2. `air_manager.metrics` collects command, Docker, systemd, HTTP, and file values.
+3. `air_manager.triggers` validates and evaluates safe expressions.
+4. `air_manager.actions` executes scripts or Ansible playbooks.
+5. `air_manager.manager` schedules scenarios, applies cooldown/once state, logs, and persists state.
+
+The systemd service runs the Python manager continuously. Each scenario has its own interval. The manager loop wakes at the configured poll interval and runs scenarios whose next run time has arrived.
+
+## Installation
+
+```sh
+cd /home/brendanlinux/Projects/air
+sudo ./scripts/setup.sh
+```
+
+The setup script:
+
+- installs `python3-yaml` and Ansible
+- installs Docker if `docker` is unavailable
+- copies application files to `/opt/air/lib`
+- creates `/etc/air/scripts` and `/etc/air/playbooks`
+- copies the example configuration if `/etc/air/config.yaml` does not exist
+- copies example scripts/playbook
+- creates `/etc/systemd/system/air-manager.service`
+- enables and starts the service
+
+Existing `/etc/air/config.yaml` is preserved during setup.
+
+## Installed locations
+
+| Item | Location |
+|---|---|
+| Application | `/opt/air/lib/` |
+| Configuration | `/etc/air/config.yaml` |
+| Personalized scripts | `/etc/air/scripts/` |
+| Personalized playbooks | `/etc/air/playbooks/` |
+| State | `/var/lib/air/state.json` |
+| Log | `/var/log/air/manager.log` |
+| systemd unit | `/etc/systemd/system/air-manager.service` |
+
+The repository example configuration is `config/config.yaml`. The demo configuration is `demo/config/demo.yaml`.
+
+## Service commands
+
+```sh
+sudo systemctl status air-manager.service
+sudo systemctl restart air-manager.service
+sudo systemctl stop air-manager.service
+sudo journalctl -u air-manager.service -f
+```
+
+Validate configuration:
+
+```sh
+sudo /usr/bin/python3 /opt/air/lib/__main__.py --config /etc/air/config.yaml --validate
+```
+
+Run once:
+
+```sh
+sudo /usr/bin/python3 /opt/air/lib/__main__.py --config /etc/air/config.yaml --once
+```
+
+## Designing a scenario
+
+1. Define metrics that describe the desired state.
+2. Give each metric a unique name.
+3. Write a trigger expression using those names.
+4. Attach a script or Ansible playbook action.
+5. Set interval, cooldown, and `once` behavior.
+6. Validate and run once.
+7. Enable the scenario and restart the service.
+
+Example:
+
+```yaml
+- name: api-health
+  interval_seconds: 5
+  metrics:
+    - name: api_status
+      source: http
+      url: http://localhost:8080/health
+      key: status
+  triggers:
+    - name: api-not-ok
+      expression: api_status != "ok"
+      cooldown_seconds: 60
+      action:
+        type: script
+        path: /etc/air/scripts/restart_api.sh
+```
+
+## Flexibility
+
+Personalized scenarios can combine metrics:
+
+```yaml
+expression: container_status == "exited" and error_count >= 5
+```
+
+A command metric can execute any local command, including a custom script. A file metric can read JSON from another application. HTTP metrics can read application APIs. Docker metrics can inspect containers. systemd metrics can read directly installed services.
+
+Actions are intentionally separate from triggers. The same script or playbook can be reused by many scenarios, and `extra_vars`/arguments personalize the action.
+
+## Demo lab
+
+The demo uses Docker Compose:
+
+```sh
+./demo/run_demo.sh
+```
+
+### Scenario 1: container recovery
+
+The demo script stops `air-demo-api`. The container metric reports `Status: exited`. The trigger runs `demo/playbooks/restart_container.yml`, which uses Ansible's `command` module to run `docker restart air-demo-api`.
+
+### Scenario 2: API error burst
+
+The demo script requests `/error` three times. The command metric counts `ERROR` lines in Docker logs. The trigger runs `demo/scripts/record_remediation.sh`, which writes evidence to `/tmp/air-demo-remediation.log`.
+
+### Scenario 3: direct installed service
+
+The systemd metric reads `docker.service` and extracts `active`. When it is `active`, the trigger runs `demo/scripts/audit_direct_service.sh`, which writes evidence to `/tmp/air-demo-direct-service.log`.
+
+The demo uses a real Docker service target. It does not stop Docker.
+
+## Troubleshooting
+
+- `configuration error`: run `--validate` and inspect the YAML.
+- Metric failed: inspect the manager log and test the command/docker/systemd target manually.
+- Action failed: inspect the return code and stderr in the log.
+- Trigger never fires: run `--once`, inspect collected metrics in the log, and test the expression.
+- systemd service not running: `systemctl status air-manager.service` and `journalctl -u air-manager.service`.
+- Ansible missing: setup script installs it. Check `ansible-playbook --version`.
+
+## Uninstall
+
+```sh
+sudo ./scripts/uninstall.sh
+```
+
+This stops/disables the systemd unit, removes `/opt/air`, `/etc/air`, `/var/lib/air`, `/var/log/air`, and removes the unit file.

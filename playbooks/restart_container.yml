@@ -1,0 +1,11 @@
+- name: Restart a configured container
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Restart container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - restart
+          - "{{ container }}"
+      changed_when: true

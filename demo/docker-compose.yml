@@ -1,0 +1,20 @@
+services:
+  api:
+    build:
+      context: ./api
+    container_name: air-demo-api
+    ports:
+      - "18080:8080"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 2s
+      timeout: 2s
+      retries: 5
+  worker:
+    build:
+      context: ./api
+    container_name: air-demo-worker
+    command: ["python3", "/app/worker.py"]
+    depends_on:
+      api:
+        condition: service_healthy

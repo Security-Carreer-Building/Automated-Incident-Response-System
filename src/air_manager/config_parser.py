@@ -67,6 +67,10 @@ def _validate_action(action: dict[str, Any], config_dir: Path, where: str) -> No
         raise ConfigError(f"{where}.args must be a string list")
     if "extra_vars" in action and not isinstance(action["extra_vars"], dict):
         raise ConfigError(f"{where}.extra_vars must be a mapping")
+    if "timeout" in action and (
+        not isinstance(action["timeout"], (int, float)) or action["timeout"] <= 0
+    ):
+        raise ConfigError(f"{where}.timeout must be greater than zero")
 
 
 def _validate_trigger(trigger: dict[str, Any], config_dir: Path, where: str) -> None:

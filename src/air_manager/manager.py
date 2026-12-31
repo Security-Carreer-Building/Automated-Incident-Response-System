@@ -82,7 +82,8 @@ class Manager:
         self.logger.info("trigger %s matched; metrics=%s", trigger_id, values)
         action = trigger["action"]
         try:
-            result = run_action(action, self.manager["action_timeout"])
+            timeout = action.get("timeout", self.manager["action_timeout"])
+            result = run_action(action, timeout)
             if result.returncode == 0:
                 self.logger.info("action %s completed", trigger_id)
             else:

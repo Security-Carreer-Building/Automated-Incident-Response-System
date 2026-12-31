@@ -1,0 +1,11 @@
+- name: Restart a stopped demo container
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Restart demo container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - restart
+          - "{{ container }}"
+      changed_when: true
