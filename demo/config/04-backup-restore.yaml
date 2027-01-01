@@ -1,0 +1,34 @@
+manager:
+  poll_seconds: 1
+  state_file: /tmp/air-demo-state.json
+  log_file: /tmp/air-demo-manager.log
+  action_timeout: 120
+scenarios:
+  - name: backup-restore
+    enabled: true
+    interval_seconds: 2
+    metrics:
+      - name: backup_request
+        source: file
+        path: /tmp/air-demo-backup-request
+    triggers:
+      - name: create-backup
+        expression: backup_request == "backup"
+        action:
+          type: playbook
+          path: ../playbooks/backup_container_data.yml
+          extra_vars:
+            container: air-demo-backup-app
+            backup_dir: /data/backups
+            data_dir: /data/app
+            evidence_file: /tmp/air-demo-backup.log
+      - name: restore-backup
+        expression: backup_request == "restore"
+        action:
+          type: playbook
+          path: ../playbooks/restore_container_data.yml
+          extra_vars:
+            container: air-demo-backup-app
+            backup_dir: /data/backups
+            data_dir: /data/app
+            evidence_file: /tmp/air-demo-restore.log

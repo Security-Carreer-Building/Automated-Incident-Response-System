@@ -144,6 +144,34 @@ The systemd metric reads `docker.service` and extracts `active`. When it is `act
 
 The demo uses a real Docker service target. It does not stop Docker.
 
+### Scenario 4: backup and restore
+
+The backup app container uses the named `air-demo-data` volume on the dedicated `air-demo-network` bridge network. The scenario metric reads `/tmp/air-demo-backup-request`.
+
+When the file contains `backup`, the trigger runs `demo/playbooks/backup_container_data.yml`. Ansible executes inside `air-demo-backup-app`, creates a timestamped archive in `/data/backups`, and updates `/data/backups/latest.tgz`.
+
+After the data is deliberately changed to `corrupted-data`, the demo writes `restore` to the request file. The restore trigger runs `demo/playbooks/restore_container_data.yml`, which removes the application directory, recreates it, extracts `latest.tgz`, and restores `original-data`.
+
+## Independent scenario scripts
+
+Each scenario has a separate executable script and configuration:
+
+```text
+demo/scenarios/01_container_recovery.sh
+demo/config/01-container-recovery.yaml
+
+demo/scenarios/02_incident_escalation.sh
+demo/config/02-incident-escalation.yaml
+
+demo/scenarios/03_direct_service.sh
+demo/config/03-direct-service.yaml
+
+demo/scenarios/04_backup_restore.sh
+demo/config/04-backup-restore.yaml
+```
+
+Run a scenario directly from the repository root. Scenario 1 and 2 reset/recreate the Compose lab, scenario 3 reads `docker.service`, and scenario 4 resets the named volume before creating a fresh backup/restore test.
+
 ## Troubleshooting
 
 - `configuration error`: run `--validate` and inspect the YAML.

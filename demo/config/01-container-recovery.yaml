@@ -1,0 +1,23 @@
+manager:
+  poll_seconds: 1
+  state_file: /tmp/air-demo-state.json
+  log_file: /tmp/air-demo-manager.log
+  action_timeout: 120
+scenarios:
+  - name: container-recovery
+    enabled: true
+    interval_seconds: 2
+    metrics:
+      - name: container_status
+        source: docker
+        target: air-demo-api
+        key: Status
+    triggers:
+      - name: api-exited
+        expression: container_status == "exited"
+        cooldown_seconds: 5
+        action:
+          type: playbook
+          path: ../playbooks/restart_container.yml
+          extra_vars:
+            container: air-demo-api

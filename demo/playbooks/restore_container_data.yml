@@ -1,0 +1,27 @@
+- name: Restore application data into a Docker container volume
+  hosts: localhost
+  gather_facts: false
+  vars:
+    container: air-demo-backup-app
+    backup_dir: /data/backups
+    data_dir: /data/app
+    evidence_file: /tmp/air-demo-restore.log
+  tasks:
+    - name: Restore latest archive into application data directory
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - "{{ container }}"
+          - sh
+          - -c
+          - "rm -rf {{ data_dir }} && mkdir -p {{ data_dir }} && tar -xzf {{ backup_dir }}/latest.tgz -C {{ data_dir }}"
+      changed_when: true
+
+    - name: Record restore evidence
+      ansible.builtin.copy:
+        dest: "{{ evidence_file }}"
+        mode: "0644"
+        content: |
+          AIR restored {{ backup_dir }}/latest.tgz into {{ data_dir }}
+          inside {{ container }}.

@@ -48,7 +48,7 @@ scenarios:
           extra_vars:
             container: air-demo-recovery
             image: demo-api:latest
-            network: demo_default
+            network: air-demo-network
             evidence_file: /tmp/air-demo-recovery.log
 
   - name: direct-service-health
@@ -67,3 +67,32 @@ scenarios:
           type: script
           path: ../scripts/audit_direct_service.sh
           args: [/tmp/air-demo-direct-service.log]
+
+  - name: backup-restore
+    enabled: true
+    interval_seconds: 2
+    metrics:
+      - name: backup_request
+        source: file
+        path: /tmp/air-demo-backup-request
+    triggers:
+      - name: create-backup
+        expression: backup_request == "backup"
+        action:
+          type: playbook
+          path: ../playbooks/backup_container_data.yml
+          extra_vars:
+            container: air-demo-backup-app
+            backup_dir: /data/backups
+            data_dir: /data/app
+            evidence_file: /tmp/air-demo-backup.log
+      - name: restore-backup
+        expression: backup_request == "restore"
+        action:
+          type: playbook
+          path: ../playbooks/restore_container_data.yml
+          extra_vars:
+            container: air-demo-backup-app
+            backup_dir: /data/backups
+            data_dir: /data/app
+            evidence_file: /tmp/air-demo-restore.log

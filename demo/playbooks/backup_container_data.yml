@@ -1,0 +1,27 @@
+- name: Backup application data from a Docker container volume
+  hosts: localhost
+  gather_facts: true
+  vars:
+    container: air-demo-backup-app
+    backup_dir: /data/backups
+    data_dir: /data/app
+    evidence_file: /tmp/air-demo-backup.log
+  tasks:
+    - name: Create timestamped archive and latest link
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - "{{ container }}"
+          - sh
+          - -c
+          - "mkdir -p {{ backup_dir }} {{ data_dir }} && tar -czf {{ backup_dir }}/backup-{{ ansible_date_time.iso8601_basic_short }}.tgz -C {{ data_dir }} . && ln -sfn backup-{{ ansible_date_time.iso8601_basic_short }}.tgz {{ backup_dir }}/latest.tgz"
+      changed_when: true
+
+    - name: Record backup evidence
+      ansible.builtin.copy:
+        dest: "{{ evidence_file }}"
+        mode: "0644"
+        content: |
+          AIR backed up {{ data_dir }} from {{ container }}
+          to {{ backup_dir }}/backup-{{ ansible_date_time.iso8601_basic_short }}.tgz.

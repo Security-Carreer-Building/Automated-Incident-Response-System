@@ -1,0 +1,22 @@
+manager:
+  poll_seconds: 1
+  state_file: /tmp/air-demo-state.json
+  log_file: /tmp/air-demo-manager.log
+  action_timeout: 120
+scenarios:
+  - name: direct-service-health
+    enabled: true
+    interval_seconds: 2
+    metrics:
+      - name: service_active
+        source: systemd
+        target: docker.service
+        key: active
+    triggers:
+      - name: docker-active
+        expression: service_active == "active"
+        cooldown_seconds: 10
+        action:
+          type: script
+          path: ../scripts/audit_direct_service.sh
+          args: [/tmp/air-demo-direct-service.log]

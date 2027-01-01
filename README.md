@@ -32,11 +32,12 @@ sudo ./scripts/uninstall.sh
 
 ## Demo lab
 
-The demo uses Docker Compose and three realistic scenarios:
+The demo uses Docker Compose and four realistic scenarios:
 
 1. An API container is stopped; AIR detects `exited` and runs an Ansible playbook to restart it.
 2. Three simulated API errors are generated while the API and worker are healthy; AIR combines all three metrics and Ansible deploys a new recovery container.
 3. A directly installed `docker.service` is active; AIR reads it through systemd and runs a direct-service audit script.
+4. Application data is written into a Docker volume; AIR receives a personalized backup request, Ansible creates a timestamped archive, data is corrupted, then a restore request causes Ansible to restore the latest archive.
 
 Run:
 
@@ -44,7 +45,16 @@ Run:
 ./demo/run_demo.sh
 ```
 
-The script starts the Docker lab, stops/restarts the API, generates errors, runs AIR in one-shot mode, verifies the new recovery container, and prints the audit evidence.
+The all-in-one script runs every scenario in sequence. Each scenario has its own executable script and configuration, so it can be run independently:
+
+```sh
+./demo/scenarios/01_container_recovery.sh
+./demo/scenarios/02_incident_escalation.sh
+./demo/scenarios/03_direct_service.sh
+./demo/scenarios/04_backup_restore.sh
+```
+
+The scripts start or reset the required Docker lab, run AIR in one-shot mode, and print evidence. Scenario 4 uses a dedicated `air-demo-network` bridge network and named `air-demo-data` volume.
 
 ## Important locations
 
