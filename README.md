@@ -22,6 +22,8 @@ sudo ./scripts/setup.sh
 
 The setup script installs Python YAML support and Ansible, installs AIR under `/opt/air`, creates `/etc/air`, installs the systemd unit, and enables the service.
 
+The setup script supports openSUSE/SLES, Debian, and Ubuntu. openSUSE/SLES uses `zypper`; Debian/Ubuntu use `apt`.
+
 Uninstall:
 
 ```sh

@@ -30,6 +30,10 @@ The setup script:
 - creates `/etc/systemd/system/air-manager.service`
 - enables and starts the service
 
+On openSUSE/SLES, dependencies are installed with `zypper`. The script detects `/usr/bin/python3`'s major/minor version and installs the matching `python<version>-PyYAML` package, then installs `ansible-core` (falling back to `ansible`) and Docker. Debian/Ubuntu use `apt`.
+
+The setup script explicitly enables and starts `docker.service` when Docker is installed.
+
 Existing `/etc/air/config.yaml` is preserved during setup.
 
 ## Installed locations

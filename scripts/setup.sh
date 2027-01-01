@@ -8,12 +8,52 @@ fi
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 SERVICE_NAME=air-manager.service
 
+if [ ! -r /etc/os-release ]; then
+  echo "Cannot detect operating system: /etc/os-release is missing." >&2
+  exit 1
+fi
+. /etc/os-release
+
+PYTHON_MAJOR_MINOR="$(/usr/bin/python3 -c 'import sys; print(f"{sys.version_info.major}{sys.version_info.minor}")')"
+
 echo "Installing AIR dependencies..."
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y python3-yaml ansible
-if ! command -v docker >/dev/null 2>&1; then
-  apt-get install -y docker.io
+case "$ID $ID_LIKE" in
+  *opensuse*|*suse*|*sles*)
+    YAML_PACKAGE="python${PYTHON_MAJOR_MINOR}-PyYAML"
+    zypper --non-interactive refresh
+    zypper --non-interactive install --no-recommends "$YAML_PACKAGE"
+    if ! zypper --non-interactive install --no-recommends ansible-core; then
+      zypper --non-interactive install --no-recommends ansible
+    fi
+    if ! command -v docker >/dev/null 2>&1; then
+      zypper --non-interactive install --no-recommends docker
+    fi
+    ;;
+  *debian*|*ubuntu*)
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y python3-yaml ansible
+    if ! command -v docker >/dev/null 2>&1; then
+      apt-get install -y docker.io
+    fi
+    ;;
+  *)
+    echo "Unsupported operating system: ${PRETTY_NAME:-$ID}" >&2
+    echo "Supported: openSUSE/SLES, Debian, and Ubuntu." >&2
+    exit 1
+    ;;
+esac
+
+if ! /usr/bin/python3 -c 'import yaml' >/dev/null 2>&1; then
+  echo "PyYAML is unavailable to /usr/bin/python3 after dependency installation." >&2
+  exit 1
+fi
+if ! command -v ansible-playbook >/dev/null 2>&1; then
+  echo "ansible-playbook is unavailable after dependency installation." >&2
+  exit 1
+fi
+if command -v docker >/dev/null 2>&1; then
+  systemctl enable --now docker.service
 fi
 
 install -d -m 0755 /opt/air/lib
