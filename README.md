@@ -35,7 +35,7 @@ sudo ./scripts/uninstall.sh
 The demo uses Docker Compose and three realistic scenarios:
 
 1. An API container is stopped; AIR detects `exited` and runs an Ansible playbook to restart it.
-2. Three simulated API errors are generated; AIR detects an error burst and runs a personalized remediation script.
+2. Three simulated API errors are generated while the API and worker are healthy; AIR combines all three metrics and Ansible deploys a new recovery container.
 3. A directly installed `docker.service` is active; AIR reads it through systemd and runs a direct-service audit script.
 
 Run:
@@ -44,7 +44,7 @@ Run:
 ./demo/run_demo.sh
 ```
 
-The script starts the Docker lab, stops/restarts the API, generates errors, runs AIR in one-shot mode, and prints the remediation/audit evidence.
+The script starts the Docker lab, stops/restarts the API, generates errors, runs AIR in one-shot mode, verifies the new recovery container, and prints the audit evidence.
 
 ## Important locations
 

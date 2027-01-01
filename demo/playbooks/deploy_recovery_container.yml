@@ -1,0 +1,43 @@
+- name: Deploy a recovery container after an incident escalation
+  hosts: localhost
+  gather_facts: false
+  vars:
+    container: air-demo-recovery
+    image: demo-api:latest
+    network: demo_default
+    evidence_file: /tmp/air-demo-recovery.log
+  tasks:
+    - name: Remove any old recovery container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - rm
+          - -f
+          - "{{ container }}"
+      changed_when: false
+      failed_when: false
+
+    - name: Deploy a new recovery container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - -d
+          - --name
+          - "{{ container }}"
+          - --network
+          - "{{ network }}"
+          - --label
+          - air.demo.recovery=true
+          - "{{ image }}"
+          - sleep
+          - "300"
+      changed_when: true
+
+    - name: Record incident escalation evidence
+      ansible.builtin.copy:
+        dest: "{{ evidence_file }}"
+        mode: "0644"
+        content: |
+          AIR deployed {{ container }} after error_count >= 3,
+          api_status == running, and worker_status == running.

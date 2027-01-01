@@ -124,9 +124,19 @@ The demo uses Docker Compose:
 
 The demo script stops `air-demo-api`. The container metric reports `Status: exited`. The trigger runs `demo/playbooks/restart_container.yml`, which uses Ansible's `command` module to run `docker restart air-demo-api`.
 
-### Scenario 2: API error burst
+### Scenario 2: incident escalation and recovery container
 
-The demo script requests `/error` three times. The command metric counts `ERROR` lines in Docker logs. The trigger runs `demo/scripts/record_remediation.sh`, which writes evidence to `/tmp/air-demo-remediation.log`.
+The demo script requests `/error` three times. The command metric counts `ERROR` lines in Docker logs. Docker metrics also check that the API and worker containers are running. The trigger fires only when all three conditions match:
+
+```text
+error_count >= 3
+api_status == "running"
+worker_status == "running"
+```
+
+The trigger runs `demo/playbooks/deploy_recovery_container.yml`. Ansible removes any old recovery container, runs a new `demo-api:latest` container named `air-demo-recovery` on the Compose network, labels it as a recovery container, and writes evidence to `/tmp/air-demo-recovery.log`.
+
+This demonstrates that a personalized trigger can create infrastructure, not merely restart an existing container.
 
 ### Scenario 3: direct installed service
 

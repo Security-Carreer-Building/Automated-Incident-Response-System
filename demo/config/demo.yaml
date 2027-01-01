@@ -23,21 +23,33 @@ scenarios:
           extra_vars:
             container: air-demo-api
 
-  - name: api-error-burst
+  - name: incident-escalation
     enabled: true
     interval_seconds: 2
     metrics:
       - name: error_count
         source: command
         command: ["sh", "-c", "docker logs air-demo-api 2>&1 | grep -c ERROR || true"]
+      - name: api_status
+        source: docker
+        target: air-demo-api
+        key: Status
+      - name: worker_status
+        source: docker
+        target: air-demo-worker
+        key: Status
     triggers:
-      - name: three-errors
-        expression: error_count >= 3
+      - name: deploy-recovery-container
+        expression: error_count >= 3 and api_status == "running" and worker_status == "running"
         cooldown_seconds: 10
         action:
-          type: script
-          path: ../scripts/record_remediation.sh
-          args: [/tmp/air-demo-remediation.log]
+          type: playbook
+          path: ../playbooks/deploy_recovery_container.yml
+          extra_vars:
+            container: air-demo-recovery
+            image: demo-api:latest
+            network: demo_default
+            evidence_file: /tmp/air-demo-recovery.log
 
   - name: direct-service-health
     enabled: true
